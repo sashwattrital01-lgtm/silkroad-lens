@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use this project, please cite it as below."
+title: "SilkRoad Lens: Cross-Border Demand Forecasting and Inventory Intelligence"
+abstract: "A reproducible decision system that turns probabilistic SKU demand forecasts into order recommendations and a modeled cash-impact estimate."
+authors:
+  - name: "SilkRoad Lens Project"
+version: 0.2.0
+date-released: 2026-12-01
+license: MIT
+keywords:
+  - demand forecasting
+  - inventory optimization
+  - cross-border e-commerce
+  - supply chain
+  - quantile regression
+  - conformal prediction
+references:
+  - type: dataset
+    title: "Online Retail II"
+    authors:
+      - family-names: "Chen"
+        given-names: "Daqing"
+    year: 2012
+    publisher:
+      name: "UCI Machine Learning Repository"
+    doi: "10.24432/C5CG6D"
+    url: "https://archive.ics.uci.edu/dataset/502/online+retail+ii"

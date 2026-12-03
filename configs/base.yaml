@@ -1,0 +1,41 @@
+paths:
+  raw_data: data/raw/online_retail_II.xlsx
+  processed_data: data/processed/weekly_demand.parquet
+  reports_dir: reports
+
+data:
+  top_n_skus: 40
+  min_history_weeks: 80
+  min_total_demand: 1000
+  synthetic: false
+  synthetic_skus: 36
+  synthetic_weeks: 130
+
+forecast:
+  horizon: 12
+  folds: 3
+  season_length: 52
+  calibration_weeks: 12
+  quantiles: [0.1, 0.5, 0.9]
+
+model:
+  max_iter: 250
+  learning_rate: 0.05
+  max_leaf_nodes: 31
+  min_samples_leaf: 20
+  random_state: 42
+  lags: [1, 2, 4, 8, 13, 26, 52]
+  rolls: [4, 8, 13]
+
+inventory:
+  lead_time_weeks: 4
+  review_period_weeks: 1
+  gross_margin: 0.4
+  holding_cost_rate: 0.20
+  order_cost: 50.0
+  # Conservative planning target. A simple 4-week critical-ratio estimate is
+  # ~97.8%; the sensitivity report shows the cost/cash frontier. The target is
+  # a risk choice, not a claim of unique optimality. See docs/business_case.md.
+  service_level: 0.99
+  simulation_weeks: 12
+  sensitivity_levels: [0.90, 0.95, 0.975, 0.99, 0.995]

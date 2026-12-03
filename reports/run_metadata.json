@@ -1,0 +1,17 @@
+{
+  "project": "SilkRoad Lens",
+  "source": "UCI Online Retail II (cached panel)",
+  "generated_at": "2026-12-01T21:31:35",
+  "n_skus": 40,
+  "n_weeks": 106,
+  "date_start": "2009-11-30",
+  "date_end": "2011-12-05",
+  "folds": 3,
+  "horizon": 12,
+  "best_model": "Quantile GBM",
+  "best_wape": 0.5468450383838956,
+  "service_level": 0.99,
+  "gross_margin": 0.4,
+  "holding_cost_rate": 0.2,
+  "order_cost": 50.0
+}

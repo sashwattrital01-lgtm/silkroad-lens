@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="900" viewBox="0 0 1240 900" role="img" aria-labelledby="title desc">
+  <title id="title">SilkRoad Lens architecture</title>
+  <desc id="desc">Public transaction data flows through validation, leakage-safe features, quantile forecasting, rolling-origin evaluation, inventory simulation, and a Streamlit planner cockpit.</desc>
+  <defs>
+    <linearGradient id="hero" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0B3B38"/>
+      <stop offset="1" stop-color="#0F766E"/>
+    </linearGradient>
+    <linearGradient id="tealBox" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F0FDFA"/>
+      <stop offset="1" stop-color="#CCFBF1"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="5" stdDeviation="8" flood-color="#0F172A" flood-opacity="0.08"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#0F766E"/>
+    </marker>
+    <marker id="arrowMuted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#94A3B8"/>
+    </marker>
+    <style>
+      .title {font: 800 30px 'Segoe UI', Arial, sans-serif; fill: #0F172A; letter-spacing: -0.5px;}
+      .subtitle {font: 400 15px 'Segoe UI', Arial, sans-serif; fill: #475569;}
+      .box-title {font: 700 16px 'Segoe UI', Arial, sans-serif; fill: #0F172A;}
+      .box-text {font: 400 13px 'Segoe UI', Arial, sans-serif; fill: #475569;}
+      .chip {font: 600 12px 'Segoe UI', Arial, sans-serif; fill: #0F766E;}
+      .tiny {font: 600 11px 'Segoe UI', Arial, sans-serif; fill: #64748B; letter-spacing: 0.8px;}
+      .white-title {font: 700 16px 'Segoe UI', Arial, sans-serif; fill: #FFFFFF;}
+      .white-text {font: 400 13px 'Segoe UI', Arial, sans-serif; fill: #CCFBF1;}
+      .badge {font: 600 12px 'Segoe UI', Arial, sans-serif; fill: #0F766E;}
+    </style>
+  </defs>
+
+  <rect width="1240" height="900" fill="#F8FAFC"/>
+  <rect x="0" y="0" width="1240" height="92" fill="url(#hero)"/>
+  <text x="56" y="42" class="title" fill="#FFFFFF">SilkRoad Lens — decision architecture</text>
+  <text x="56" y="68" class="subtitle" fill="#CCFBF1">From public transactions to a defensible order recommendation, with measured and modeled layers kept separate.</text>
+  <rect x="1000" y="28" width="184" height="36" rx="18" fill="#FFFFFF" opacity="0.12"/>
+  <text x="1022" y="51" class="badge" fill="#CCFBF1">PUBLIC · REPRODUCIBLE</text>
+
+  <!-- Sources -->
+  <text x="56" y="128" class="tiny">01 · SOURCES</text>
+  <rect x="56" y="142" width="352" height="92" rx="14" fill="#FFFFFF" stroke="#CBD5E1" filter="url(#shadow)"/>
+  <text x="78" y="172" class="box-title">UCI Online Retail II</text>
+  <text x="78" y="194" class="box-text">1.07M real transactions · 2009–2011</text>
+  <text x="78" y="214" class="box-text">40 SKUs · 106 weekly buckets</text>
+
+  <rect x="444" y="142" width="352" height="92" rx="14" fill="#FFFFFF" stroke="#CBD5E1" filter="url(#shadow)"/>
+  <text x="466" y="172" class="box-title">Synthetic cross-border generator</text>
+  <text x="466" y="194" class="box-text">Trend, seasonality, promos, stockouts</text>
+  <text x="466" y="214" class="box-text">Smoke tests and offline demos</text>
+
+  <rect x="832" y="142" width="352" height="92" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-dasharray="7 5" filter="url(#shadow)"/>
+  <text x="854" y="172" class="box-title">External signals · roadmap</text>
+  <text x="854" y="194" class="box-text">SCFI / FBX freight · IMF PortWatch</text>
+  <text x="854" y="214" class="box-text">GDELT events · platform calendars</text>
+
+  <line x1="232" y1="234" x2="232" y2="262" stroke="#0F766E" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="620" y1="234" x2="620" y2="262" stroke="#0F766E" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="1008" y1="234" x2="1008" y2="262" stroke="#94A3B8" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrowMuted)"/>
+
+  <!-- Ingestion -->
+  <text x="56" y="290" class="tiny">02 · INGESTION &amp; VALIDATION</text>
+  <rect x="56" y="304" width="1128" height="88" rx="14" fill="#FFFFFF" stroke="#CBD5E1" filter="url(#shadow)"/>
+  <text x="78" y="334" class="box-title">Clean, aggregate, validate</text>
+  <text x="78" y="357" class="box-text">Drop duplicates · remove cancellations · positive quantity/price · product-code filter · Monday-start weeks</text>
+  <text x="78" y="377" class="box-text">Schema checks · weekly gaps · duplicate SKU-weeks · non-negative demand · complete SKU calendar</text>
+  <rect x="958" y="322" width="196" height="28" rx="8" fill="#F0FDFA" stroke="#99F6E4"/>
+  <text x="976" y="341" class="chip">4,176 SKU-week rows</text>
+
+  <line x1="620" y1="392" x2="620" y2="420" stroke="#0F766E" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Features -->
+  <text x="56" y="448" class="tiny">03 · LEAKAGE-SAFE FEATURES</text>
+  <rect x="56" y="462" width="1128" height="88" rx="14" fill="url(#tealBox)" stroke="#99F6E4" filter="url(#shadow)"/>
+  <text x="78" y="492" class="box-title">Every feature is known before the order is placed</text>
+  <text x="78" y="515" class="box-text">Lags 1–52 · rolling mean/std 4/8/13 · week-of-year sin/cos · month/quarter · price · lead time · SKU mean/CV/trend</text>
+  <text x="78" y="535" class="box-text">Static SKU statistics are fitted on the training window only; future demand and future prices are excluded.</text>
+  <rect x="958" y="480" width="196" height="28" rx="8" fill="#FFFFFF" stroke="#5EEAD4"/>
+  <text x="976" y="499" class="chip">leakage test in CI</text>
+
+  <line x1="400" y1="550" x2="400" y2="580" stroke="#0F766E" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="840" y1="550" x2="840" y2="580" stroke="#0F766E" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Models -->
+  <text x="56" y="608" class="tiny">04 · FORECASTING</text>
+  <rect x="56" y="622" width="500" height="112" rx="14" fill="#FFFFFF" stroke="#CBD5E1" filter="url(#shadow)"/>
+  <text x="78" y="652" class="box-title">Baselines</text>
+  <text x="78" y="676" class="box-text">Seasonal naive (52) · moving average (4) · drift</text>
+  <text x="78" y="698" class="box-text">Same cutoffs, same rows, same metrics</text>
+  <text x="78" y="720" class="box-text">Hard to beat; included to keep the claim honest</text>
+
+  <rect x="584" y="622" width="600" height="112" rx="14" fill="#FFFFFF" stroke="#0F766E" stroke-width="2" filter="url(#shadow)"/>
+  <text x="606" y="652" class="box-title">Quantile GBM + split conformal</text>
+  <text x="606" y="676" class="box-text">One global scikit-learn HistGradientBoostingRegressor per quantile (P10/P50/P90)</text>
+  <text x="606" y="698" class="box-text">Recursive 12-week path · median fed back · intervals preserved · quantiles sorted</text>
+  <text x="606" y="720" class="box-text">80% interval calibrated on the last 12 training weeks</text>
+
+  <line x1="620" y1="734" x2="620" y2="762" stroke="#0F766E" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Evaluation and decision -->
+  <text x="56" y="790" class="tiny">05 · EVALUATION &amp; DECISION</text>
+  <rect x="56" y="804" width="540" height="78" rx="14" fill="#FFFFFF" stroke="#CBD5E1" filter="url(#shadow)"/>
+  <text x="78" y="832" class="box-title">Rolling-origin backtest</text>
+  <text x="78" y="854" class="box-text">3 folds × 12 weeks · WAPE · MASE · bias · pinball · coverage</text>
+  <text x="78" y="872" class="box-text">No random splits · no future information</text>
+
+  <rect x="624" y="804" width="560" height="78" rx="14" fill="#FFFFFF" stroke="#CBD5E1" filter="url(#shadow)"/>
+  <text x="646" y="832" class="box-title">Lead-time newsvendor simulation</text>
+  <text x="646" y="854" class="box-text">Fill rate · inventory · stockout/holding/order cost · cash released</text>
+  <text x="646" y="872" class="box-text">99% operating point + 90–99.5% sensitivity frontier</text>
+
+  <!-- side arrow to app -->
+  <line x1="620" y1="882" x2="620" y2="892" stroke="#0F766E" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="640" y="892" class="box-text">Artifacts: reports/*.csv, *.parquet → Streamlit cockpit · data card · model card · tests</text>
+</svg>

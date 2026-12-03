@@ -1,0 +1,64 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "silkroad-lens"
+version = "0.2.0"
+description = "Cross-border demand forecasting and inventory intelligence: probabilistic SKU forecasts, order recommendations, and cash-impact simulation."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "SilkRoad Lens Project" }]
+keywords = [
+  "demand-forecasting",
+  "inventory-optimization",
+  "supply-chain",
+  "cross-border-ecommerce",
+  "china",
+]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+]
+dependencies = [
+  "numpy>=1.26",
+  "pandas>=2.2",
+  "scikit-learn>=1.4",
+  "scipy>=1.11",
+  "streamlit>=1.30",
+  "plotly>=5.18",
+  "PyYAML>=6.0",
+  "openpyxl>=3.1",
+  "pyarrow>=15.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+  "ruff>=0.5",
+]
+report = [
+  "matplotlib>=3.8",
+  "reportlab>=4.0,<5",
+  "pillow>=9.2,<13",
+]
+
+[project.scripts]
+silkroad-lens = "silkroad_lens.pipeline:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]

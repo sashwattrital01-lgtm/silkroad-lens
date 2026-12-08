@@ -11,6 +11,7 @@ COPY src ./src
 RUN pip install --no-cache-dir .
 
 COPY .streamlit ./.streamlit
+COPY configs ./configs
 COPY data/processed ./data/processed
 COPY reports ./reports
 

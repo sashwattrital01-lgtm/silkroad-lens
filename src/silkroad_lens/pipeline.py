@@ -127,6 +127,9 @@ def build_inventory_metrics(
     panel: pd.DataFrame,
     config: Config,
     service_level: float | None = None,
+    *,
+    planning_delay: int = 0,
+    receipt_delay: int | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Compare status quo, naive-forecast, and model-forecast inventory policies.
 
@@ -191,7 +194,7 @@ def build_inventory_metrics(
                 forecast_mean=mean,
                 forecast_sigma=sigma,
                 unit_price=unit_price,
-                lead_time=lead_time,
+                lead_time=lead_time + planning_delay,
                 policy=policy,
                 gross_margin=config.inventory.gross_margin,
                 holding_cost_rate=config.inventory.holding_cost_rate,
@@ -199,6 +202,8 @@ def build_inventory_metrics(
                 service_level=target_service,
                 review_period=config.inventory.review_period_weeks,
                 initial_inventory=initial_inventory,
+                receipt_lead_time=None if receipt_delay is None else lead_time + receipt_delay,
+                include_open_orders=receipt_delay is not None,
             )
             demand_total = float(np.sum(actual))
             rows.append(
@@ -221,6 +226,15 @@ def build_inventory_metrics(
                     "total_cost": result.total_cost,
                     "orders": result.orders,
                     "lead_time_weeks": lead_time,
+                    **(
+                        {
+                            "avg_in_transit_value": result.avg_in_transit
+                            * unit_price
+                            * (1 - config.inventory.gross_margin),
+                        }
+                        if receipt_delay is not None
+                        else {}
+                    ),
                 }
             )
 

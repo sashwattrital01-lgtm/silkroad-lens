@@ -165,3 +165,10 @@ python -m silkroad_lens.pipeline --config configs/base.yaml
 python -m silkroad_lens.reporting --config configs/base.yaml
 streamlit run src/silkroad_lens/app.py
 ```
+
+
+## Planning for a China–Europe transit delay
+
+The planning decision changes when receipts move two weeks later. Holding the original schedule, the seasonal-naive policy with a 99% buffer filled **76.4%** of demand in the replay. Updating its planning lead time increased fill to **80.6%** and lowered combined stockout, ordering and on-hand holding costs by **7.4%**. Average committed inventory rose from **185.0K to 243.4K** in benchmark currency units, including stock in transit.
+
+The best policy under this delay filled **79.6%** in its worst replay window. An 85% minimum would require a wider choice of policies, such as a different opening stock position or an expedited order. Their economics need actual carrier and seller inputs before a purchasing decision. [Scenario results](../reports/corridor_sensitivity.csv) · [Evaluation protocol](evaluation_protocol.md#11-corridor-stress-test)

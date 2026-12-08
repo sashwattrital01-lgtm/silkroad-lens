@@ -2,6 +2,12 @@
 
 All notable changes to SilkRoad Lens are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## 0.3.0 - 2026-12-08
+
+- Added an interactive China–Europe transit-delay stress test with a minimum fill constraint and scenario CSV export.
+- Added a reproducible policy matrix, matched physical receipt delays and a separate view of on-hand and in-transit inventory value.
+- Reported the cost and committed-stock trade-off and the highest fill achieved across the replay windows.
+
 ## 0.2.0 - 2026-12-01
 
 The product release: the analysis becomes a decision cockpit with an audit trail.

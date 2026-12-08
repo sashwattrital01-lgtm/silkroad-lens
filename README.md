@@ -7,7 +7,7 @@
 **A reproducible decision system built on 1.07 million real retail transactions.**
 
 [![CI](https://img.shields.io/badge/CI-pytest%20%2B%20ruff-0F766E)](.github/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-0.2.0-0F766E.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.3.0-0F766E.svg)](CHANGELOG.md)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-0F766E.svg)](https://www.python.org/)
 [![scikit-learn](https://img.shields.io/badge/model-quantile%20GBM-0F766E.svg)](docs/model_card.md)
 [![Streamlit](https://img.shields.io/badge/app-Streamlit-0F766E.svg)](src/silkroad_lens/app.py)
@@ -22,6 +22,23 @@
 ![SilkRoad Lens cockpit](docs/assets/dashboard.png)
 
 *The Streamlit cockpit, rendered from the committed pipeline artifacts. Every number is reproducible.*
+
+## China–Europe lead-time stress test
+
+In **Corridor stress test**, set the shipping delay, safety-stock setting and minimum fill rate you need in every backtest window. Compare keeping the original lead time in the planning model with updating it. The view shows fill, cumulative replay cost and average stock value on hand and in transit. Download the exact comparison as CSV.
+
+![SilkRoad Lens corridor stress test](docs/assets/corridor.png)
+
+In the **two-week delay** case with a **99% safety-stock setting**, updating the lead time for the seasonal-naive forecast with a buffer raised overall fill from **76.4% to 80.6%**. Replay cost fell by **7.4%**, while average committed inventory value rose by **31.6%**. The strongest worst-window fill was **79.6%**, so the planner finds no qualifying policy at an **85% floor**.
+
+The example reuses the committed UK retail benchmark and models a hypothetical China–Europe delay. Costs and stock values use benchmark currency units. Historical rerouting motivates the scenario. [IMF shipping context](https://www.imf.org/en/Blogs/Articles/2024/03/07/Red-Sea-Attacks-Disrupt-Global-Trade) · [Scenario output](reports/corridor_sensitivity.csv) · [Replay methodology](docs/evaluation_protocol.md#11-corridor-stress-test)
+
+From the repository root, replay the default matrix using the committed panel and forecasts:
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m silkroad_lens.optimization.corridor
+```
 
 ## At a glance
 
@@ -352,7 +369,7 @@ The immediate next experiment is **tail calibration**: replace the normal approx
 |---|---|
 | **AI / machine learning** | Global quantile gradient boosting, conformal calibration, recursive forecasting, leakage controls |
 | **Data science** | Rolling-origin backtest, WAPE/MASE/pinball/coverage, sensitivity analysis, error interpretation |
-| **IT / engineering** | Typed Python package, 22 tests, CI, Docker, Streamlit, deterministic report generation |
+| **IT / engineering** | Typed Python package, 24 tests, CI, Docker, Streamlit, deterministic report generation |
 | **Economics** | Newsvendor critical ratio, opportunity cost of inventory, service–cost frontier, unit economics |
 | **Business / consulting** | Executive memo, pilot design, assumption register, explicit measured-vs-modeled boundary, decision-ready tradeoffs |
 

@@ -4,8 +4,8 @@ title: "SilkRoad Lens: Cross-Border Demand Forecasting and Inventory Intelligenc
 abstract: "A reproducible decision system that turns probabilistic SKU demand forecasts into order recommendations and a modeled cash-impact estimate."
 authors:
   - name: "SilkRoad Lens Project"
-version: 0.2.0
-date-released: 2026-12-01
+version: 0.3.0
+date-released: 2026-12-08
 license: MIT
 keywords:
   - demand forecasting

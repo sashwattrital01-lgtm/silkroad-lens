@@ -4,8 +4,8 @@ Run from the repository root:
 
     streamlit run src/silkroad_lens/app.py
 
-The app is deliberately read-only: it consumes the artifacts produced by the
-pipeline so that every number on screen is reproducible from a single run.
+The app consumes saved pipeline artifacts. The corridor stress test replays
+those forecasts against configurable receipt delays.
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ import streamlit as st
 from plotly.subplots import make_subplots
 from scipy.stats import norm
 
+from silkroad_lens.corridor_view import show_corridor
 from silkroad_lens.optimization.inventory import sigma_from_interval
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -254,7 +255,14 @@ st.sidebar.markdown("## SilkRoad Lens")
 st.sidebar.caption("Cross-border demand & inventory cockpit")
 view = st.sidebar.radio(
     "View",
-    ["Executive view", "Forecast explorer", "Inventory planner", "Model quality", "Method & data"],
+    [
+        "Executive view",
+        "Forecast explorer",
+        "Inventory planner",
+        "Corridor stress test",
+        "Model quality",
+        "Method & data",
+    ],
     label_visibility="collapsed",
 )
 st.sidebar.divider()
@@ -266,11 +274,16 @@ st.sidebar.caption(
 )
 st.sidebar.divider()
 st.sidebar.markdown("**Operating assumptions**")
+order_cost_label = (
+    f"{metadata['order_cost']:,.0f} benchmark currency units"
+    if view == "Corridor stress test"
+    else f"${metadata['order_cost']:,.0f}"
+)
 st.sidebar.caption(
-    f"Service level: {metadata['service_level']:.1%}\n\n"
+    f"Default safety-stock setting: {metadata['service_level']:.1%}\n\n"
     f"Gross margin: {metadata['gross_margin']:.0%}\n\n"
     f"Holding cost: {metadata['holding_cost_rate']:.0%}/yr\n\n"
-    f"Order cost: ${metadata['order_cost']:,.0f}"
+    f"Order cost: {order_cost_label}"
 )
 st.sidebar.divider()
 st.sidebar.caption(
@@ -765,6 +778,8 @@ elif view == "Inventory planner":
 # ---------------------------------------------------------------------------
 # Model quality
 # ---------------------------------------------------------------------------
+elif view == "Corridor stress test":
+    show_corridor(predictions, panel, ROOT)
 elif view == "Model quality":
     hero(
         "Model quality",

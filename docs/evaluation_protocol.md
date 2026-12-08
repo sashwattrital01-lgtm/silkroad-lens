@@ -171,4 +171,17 @@ python -m silkroad_lens.pipeline --config configs/base.yaml
 python -m pytest -q
 ```
 
-Artifacts land in `reports/`. The Streamlit app reads only those artifacts, so what you see is what the pipeline produced.
+Artifacts land in `reports/`. The dashboard reads those artifacts. The corridor view replays the stored forecasts under the selected settings.
+
+
+## 11. Corridor stress test
+
+The scenario sweeps zero to four extra transit weeks and keeps the historical demand and precomputed forecasts fixed. Each 12-week evaluation window begins with the same stock for every policy, estimated from the last four training weeks and the original lead time. The initial pipeline is empty. Every order placed in a replay faces the same extra delay regardless of the policy. The updated plan uses that delay to size its reorder point and target from the first week.
+
+During a replay, orders can be placed through the last week and are charged at placement. For protection periods beyond the forecast horizon, carry forward the final forecast and interval width. Stockout, ordering and on-hand holding costs are accumulated over the evaluation windows. The invested stock measure sums on-hand and in-transit stock at assumed unit costs, then averages the end-of-week portfolio values over the three replay windows. Modelled costs exclude freight surcharges and financing charges on in-transit stock.
+
+The planner chooses the lowest-cost tested policy subject to achieving the requested fill rate in every replay window. Average committed stock breaks cost ties. The safety-stock setting controls the buffer and is distinct from realized fill. A feasible policy on this small historical benchmark needs further evaluation on a seller's actual demand, shipments and service requirements.
+
+The source demand is from a UK retailer. The China–Europe shipping delay is an input inspired by historical rerouting and serves as a stress scenario. Extra transit weeks are sensitivity settings. [UCI Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii) · [Historical Asia–Europe rerouting evidence](https://www.wto.org/english/res_e/booksp_e/stat_10oct24_e.pdf#page=14)
+
+Run `python -m silkroad_lens.optimization.corridor` from the root after installation to reproduce `reports/corridor_sensitivity.csv`. The snapshot uses the configured 99% safety-stock setting for all reported delays. The dashboard lets you vary that setting and download the selected comparison.

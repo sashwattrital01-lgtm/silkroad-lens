@@ -20,6 +20,7 @@ class InventoryResult:
     total_cost: float
     orders: int
     initial_inventory: float
+    avg_in_transit: float = 0.0
 
 
 def sigma_from_interval(
@@ -47,12 +48,19 @@ def simulate_inventory(
     service_level: float = 0.95,
     review_period: int = 1,
     initial_inventory: float | None = None,
+    *,
+    receipt_lead_time: int | None = None,
+    include_open_orders: bool = False,
 ) -> InventoryResult:
     """Simulate a weekly (s, S) policy against realized demand.
 
     Policies:
     - ``baseline``: order up to a fixed cover of the forecast, no safety stock.
     - ``newsvendor``: order up to lead-time demand plus a service-level buffer.
+
+    Receipt lead time controls physical arrivals independently of the time the
+    planner uses. Include open orders to simulate a planner that keeps operating
+    at the evaluation cutoff and pays ordering costs when orders are placed.
     """
     demand = np.maximum(0.0, np.asarray(demand, dtype=float))
     forecast_mean = np.maximum(0.0, np.asarray(forecast_mean, dtype=float))
@@ -64,7 +72,15 @@ def simulate_inventory(
 
     n = len(demand)
     lead_time = max(0, int(lead_time))
+    arrival_lag = lead_time if receipt_lead_time is None else receipt_lead_time
+    if arrival_lag < 0:
+        raise ValueError("Receipt lead time must be nonnegative")
     review_period = max(1, int(review_period))
+    # Continue the final forecast through the protection period at the test boundary.
+    if include_open_orders and n:
+        extension = lead_time + review_period
+        forecast_mean = np.pad(forecast_mean, (0, extension), mode="edge")
+        forecast_sigma = np.pad(forecast_sigma, (0, extension), mode="edge")
     unit_cost = float(unit_price) * (1.0 - gross_margin)
     unit_margin = float(unit_price) * gross_margin
     holding_per_unit_week = unit_cost * holding_cost_rate / 52.0
@@ -77,6 +93,7 @@ def simulate_inventory(
     total_demand = 0.0
     total_sales = 0.0
     inventory_sum = 0.0
+    in_transit_sum = 0.0
     stockout_units = 0.0
     stockout_cost = 0.0
     holding_cost_total = 0.0
@@ -94,28 +111,32 @@ def simulate_inventory(
         total_sales += sales
         stockout_units += lost
         stockout_cost += lost * unit_margin
-        holding_cost_total += inventory * holding_per_unit_week
-        inventory_sum += inventory
 
         position = inventory + sum(pipeline.values())
         if policy == "baseline":
             reorder_point = forecast_mean[t] * lead_time
             target = forecast_mean[t] * (lead_time + review_period)
         else:
-            end = min(n, t + max(1, lead_time))
+            end = t + max(1, lead_time)
             lead_mean = float(np.sum(forecast_mean[t:end]))
             lead_sigma = float(np.sqrt(np.sum(forecast_sigma[t:end] ** 2)))
             z = float(norm.ppf(service_level))
             reorder_point = lead_mean + z * lead_sigma
-            target = reorder_point + float(np.sum(forecast_mean[t : min(n, t + review_period)]))
+            target = reorder_point + float(np.sum(forecast_mean[t : t + review_period]))
 
         if position <= reorder_point and target > position:
-            arrival = t + lead_time
-            if arrival < n:
+            arrival = t + arrival_lag
+            if arrival < n or include_open_orders:
                 quantity = target - position
-                pipeline[arrival] = pipeline.get(arrival, 0.0) + quantity
+                if arrival_lag == 0:
+                    inventory += quantity
+                else:
+                    pipeline[arrival] = pipeline.get(arrival, 0.0) + quantity
                 order_cost_total += order_cost
                 orders += 1
+        in_transit_sum += sum(pipeline.values())
+        holding_cost_total += inventory * holding_per_unit_week
+        inventory_sum += inventory
 
     avg_inventory = inventory_sum / n if n else 0.0
     fill_rate = total_sales / total_demand if total_demand > 0 else float("nan")
@@ -130,6 +151,7 @@ def simulate_inventory(
         total_cost=float(total_cost),
         orders=int(orders),
         initial_inventory=float(initial_inventory),
+        avg_in_transit=in_transit_sum / n if n else 0.0,
     )
 
 

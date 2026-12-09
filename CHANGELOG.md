@@ -2,6 +2,12 @@
 
 All notable changes to SilkRoad Lens are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## 0.4.0 - 2026-12-09
+
+- Made the purchase planner the landing view, with editable stock, inbound units, backorders and supplier terms.
+- Added budget-constrained purchase allocation in whole packs, including minimum orders, remaining stock gaps and pre-receipt risk.
+- Added a downloadable plan and a reproducible 40-SKU benchmark. Updated the dashboard theme and forecast timeline annotations.
+
 ## 0.3.0 - 2026-12-08
 
 - Added an interactive China–Europe transit-delay stress test with a minimum fill constraint and scenario CSV export.

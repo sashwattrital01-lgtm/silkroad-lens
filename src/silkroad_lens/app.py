@@ -19,10 +19,9 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 from plotly.subplots import make_subplots
-from scipy.stats import norm
 
 from silkroad_lens.corridor_view import show_corridor
-from silkroad_lens.optimization.inventory import sigma_from_interval
+from silkroad_lens.purchase_view import show_purchase_planner
 
 ROOT = Path(__file__).resolve().parents[2]
 REPORTS = ROOT / "reports"
@@ -38,15 +37,19 @@ GRID = "#E2E8F0"
 
 st.set_page_config(
     page_title="SilkRoad Lens",
-    page_icon="◆",
+    page_icon=":material/inventory_2:",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="auto",
 )
 
-st.markdown(
+st.html(
     """
     <style>
-      .block-container {padding-top: 1.2rem; padding-bottom: 3rem; max-width: 1500px;}
+      .block-container {max-width: 1500px; padding-top: 5rem;}
+      @media (max-width: 640px) {
+        .block-container {padding-top: 4.25rem;}
+        .st-key-plan-summary [data-testid="stMetricValue"] {font-size: 1.42rem;}
+      }
       .hero {
         background: linear-gradient(120deg, #0B3B38 0%, #0F766E 58%, #115E59 100%);
         color: #F8FAFC; border-radius: 20px; padding: 28px 34px 26px 34px;
@@ -66,13 +69,11 @@ st.markdown(
         border-radius: 8px; color: #78350F; font-size: 0.92rem;}
       div[data-testid="stMetric"] {background: #FFFFFF; border: 1px solid #E2E8F0;
         border-radius: 14px; padding: 14px 16px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);}
-      div[data-testid="stMetricLabel"] {color: #64748B;}
+      div[data-testid="stMetricLabel"] {color: #334155;}
       .stDataFrame {border: 1px solid #E2E8F0; border-radius: 10px;}
-      h2, h3 {color: #0F172A; letter-spacing: -0.01em;}
-      a {color: #0F766E;}
+      [data-testid="stMain"] h2, [data-testid="stMain"] h3 {letter-spacing: -0.01em;}
     </style>
-    """,
-    unsafe_allow_html=True,
+    """
 )
 
 
@@ -252,13 +253,13 @@ model_policy = model_policy.iloc[0] if not model_policy.empty else None
 # Sidebar
 # ---------------------------------------------------------------------------
 st.sidebar.markdown("## SilkRoad Lens")
-st.sidebar.caption("Cross-border demand & inventory cockpit")
+st.sidebar.caption("Cross-border inventory planning")
 view = st.sidebar.radio(
     "View",
     [
+        "Inventory planner",
         "Executive view",
         "Forecast explorer",
-        "Inventory planner",
         "Corridor stress test",
         "Model quality",
         "Method & data",
@@ -276,7 +277,7 @@ st.sidebar.divider()
 st.sidebar.markdown("**Operating assumptions**")
 order_cost_label = (
     f"{metadata['order_cost']:,.0f} benchmark currency units"
-    if view == "Corridor stress test"
+    if view in {"Corridor stress test", "Inventory planner"}
     else f"${metadata['order_cost']:,.0f}"
 )
 st.sidebar.caption(
@@ -284,11 +285,6 @@ st.sidebar.caption(
     f"Gross margin: {metadata['gross_margin']:.0%}\n\n"
     f"Holding cost: {metadata['holding_cost_rate']:.0%}/yr\n\n"
     f"Order cost: {order_cost_label}"
-)
-st.sidebar.divider()
-st.sidebar.caption(
-    "Built by an incoming Tsinghua IMIS student. "
-    "All results are reproducible from the public UCI benchmark."
 )
 
 
@@ -298,8 +294,8 @@ st.sidebar.caption(
 if view == "Executive view":
     hero(
         "SilkRoad Lens <span>丝路透镜</span>",
-        "Probabilistic SKU demand forecasts → order quantities → working-capital and service-level impact. "
-        "A decision system, not another dashboard.",
+        "Review forecast accuracy, inventory cost and fill rates on the retail benchmark. "
+        "Use Inventory planner to build a purchase plan.",
         "Tsinghua IMIS · Portfolio flagship",
     )
 
@@ -349,11 +345,9 @@ if view == "Executive view":
             "Lower WAPE, inventory, and cost are better."
         )
 
-    st.markdown("<div class='section-kicker'>The decision</div>", unsafe_allow_html=True)
-    st.subheader("What the model would do this week")
+    st.subheader("Inventory targets from the forecast")
     st.caption(
-        "Recommendations are computed from the latest 12-week quantile forecast. "
-        "The dollar column is inventory value at target, not an order value."
+        "Targets use the latest quantile forecast. Capital is the value of stock at the target."
     )
     top = sku_summary.sort_values("inventory_value_at_target", ascending=False).head(10).copy()
     top_view = top[
@@ -618,8 +612,10 @@ elif view == "Forecast explorer":
                 line=dict(color=AMBER, width=2.5),
             )
         )
-    figure.add_vline(x=cutoff, line_dash="dot", line_color=SLATE, annotation_text="Backtest cutoff", annotation_position="top left")
-    figure.add_vline(x=sku_history["week"].max(), line_dash="dot", line_color=TEAL, annotation_text="Latest actual", annotation_position="top right")
+    figure.add_vline(x=cutoff, line_dash="dot", line_color=SLATE)
+    figure.add_annotation(x=cutoff, y=1, yref="paper", text="Backtest cutoff", xanchor="right", yshift=8, showarrow=False)
+    figure.add_vline(x=sku_history["week"].max(), line_dash="dot", line_color=TEAL)
+    figure.add_annotation(x=sku_history["week"].max(), y=1, yref="paper", text="Latest actual", xanchor="left", yshift=8, showarrow=False)
     figure.update_yaxes(title="Units per week", rangemode="tozero")
     st.plotly_chart(style_figure(figure, 455), width="stretch")
 
@@ -668,116 +664,9 @@ elif view == "Forecast explorer":
 # Inventory planner
 # ---------------------------------------------------------------------------
 elif view == "Inventory planner":
-    hero(
-        "Inventory planner",
-        "Stress the order policy, inspect capital at target, and export a planner-ready table. "
-        "The service-level slider recalculates the buffer from the latest quantile forecast.",
-        "Scenario workspace",
-    )
-
-    col1, col2 = st.columns([1.2, 2.8])
-    with col1:
-        service_pct = st.slider(
-            "Cycle service level",
-            min_value=90.0,
-            max_value=99.5,
-            value=float(metadata["service_level"]) * 100,
-            step=0.5,
-            format="%.1f%%",
-        )
-        service_level = service_pct / 100.0
-        z_value = float(norm.ppf(service_level))
-        st.caption(
-            f"z = {z_value:.3f}. A cycle-service target is the probability of no stockout per replenishment cycle; "
-            "realized fill rate is usually lower when demand is lumpy."
-        )
-    with col2:
-        st.markdown(
-            """
-            <div class="warn">
-            This is a steady-state planning view, not a re-run of the backtest. It uses the latest P10/P90
-            intervals to approximate lead-time demand variability. The 12-week backtest remains the evidence
-            for forecast quality; this view is for scenario exploration.
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-    rows = []
-    for sku, group in latest.groupby("sku", sort=False):
-        group = group.sort_values("horizon_step")
-        if group.empty:
-            continue
-        lead_time = int(max(1, min(int(group["lead_time_weeks"].iloc[0]), len(group))))
-        lead = group.iloc[:lead_time]
-        lead_mean = float(lead["pred"].sum())
-        lead_sigma = float(
-            np.sqrt(np.sum(sigma_from_interval(lead["p10"], lead["p90"]) ** 2))
-        )
-        safety = z_value * lead_sigma
-        reorder_point = lead_mean + safety
-        review = float(group["pred"].iloc[0])
-        target = reorder_point + review
-        order = max(0.0, target - lead_mean)
-        unit_price = float(group["unit_price"].iloc[0])
-        unit_cost = unit_price * (1 - float(metadata["gross_margin"]))
-        summary = sku_summary[sku_summary["sku"] == sku]
-        rows.append(
-            {
-                "sku": sku,
-                "description": descriptions.get(sku, ""),
-                "lead_time_weeks": lead_time,
-                "forecast_next_4w": float(group["pred"].iloc[:4].sum()),
-                "lead_time_demand": lead_mean,
-                "safety_stock": safety,
-                "reorder_point": reorder_point,
-                "target_stock": target,
-                "recommended_order": order,
-                "unit_cost": unit_cost,
-                "inventory_value_at_target": target * unit_cost,
-                "risk_flag": summary["risk_flag"].iloc[0] if not summary.empty else "normal",
-                "backtest_wape": float(summary["wape"].iloc[0]) if not summary.empty else np.nan,
-            }
-        )
-    planner = pd.DataFrame(rows).sort_values("inventory_value_at_target", ascending=False)
-
-    col1, col2, col3, col4 = st.columns(4)
-    col1.metric("Capital at target", money(float(planner["inventory_value_at_target"].sum())))
-    col2.metric("Steady-state order", f"{planner['recommended_order'].sum():,.0f} units")
-    col3.metric("Safety stock", f"{planner['safety_stock'].sum():,.0f} units")
-    col4.metric("High-capital SKUs", int((planner["risk_flag"].str.contains("high capital")).sum()))
-
-    st.dataframe(
-        planner,
-        width="stretch",
-        hide_index=True,
-        column_config={
-            "sku": st.column_config.TextColumn("SKU", width="small"),
-            "description": st.column_config.TextColumn("Description", width="large"),
-            "lead_time_weeks": st.column_config.NumberColumn("Lead", format="%d wk"),
-            "forecast_next_4w": st.column_config.NumberColumn("4-wk fcst", format="%.0f"),
-            "lead_time_demand": st.column_config.NumberColumn("Lead-time demand", format="%.0f"),
-            "safety_stock": st.column_config.NumberColumn("Safety stock", format="%.0f"),
-            "reorder_point": st.column_config.NumberColumn("Reorder point", format="%.0f"),
-            "target_stock": st.column_config.NumberColumn("Target stock", format="%.0f"),
-            "recommended_order": st.column_config.NumberColumn("Order now", format="%.0f"),
-            "unit_cost": st.column_config.NumberColumn("Unit cost", format="$%.2f"),
-            "inventory_value_at_target": st.column_config.NumberColumn("Capital", format="$%.0f"),
-            "risk_flag": st.column_config.TextColumn("Risk", width="medium"),
-            "backtest_wape": st.column_config.NumberColumn("WAPE", format="%.1%"),
-        },
-    )
-    st.download_button(
-        "Download planner table (CSV)",
-        data=planner.to_csv(index=False).encode("utf-8"),
-        file_name=f"silkroad_lens_planner_{service_pct:.1f}pct.csv",
-        mime="text/csv",
-    )
+    show_purchase_planner(latest, descriptions, metadata)
 
 
-# ---------------------------------------------------------------------------
-# Model quality
-# ---------------------------------------------------------------------------
 elif view == "Corridor stress test":
     show_corridor(predictions, panel, ROOT)
 elif view == "Model quality":

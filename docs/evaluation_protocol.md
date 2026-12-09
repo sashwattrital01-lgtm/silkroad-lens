@@ -156,7 +156,7 @@ The output is `reports/inventory_sensitivity.csv`. The README reports the fronti
 
 - It does not establish causality between price, promotions, and demand.
 - It does not prove the same lift on a Chinese cross-border seller.
-- It does not include multi-warehouse allocation, MOQs, container constraints, or tariffs.
+- The historical replay uses a single warehouse and omits minimum orders, container constraints and tariffs. The separate purchase plan applies SKU-level minimum orders.
 - It does not include a live A/B test or a planner-in-the-loop pilot.
 - It does not audit the cost assumptions against a company's general ledger.
 
@@ -185,3 +185,13 @@ The planner chooses the lowest-cost tested policy subject to achieving the reque
 The source demand is from a UK retailer. The China–Europe shipping delay is an input inspired by historical rerouting and serves as a stress scenario. Extra transit weeks are sensitivity settings. [UCI Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii) · [Historical Asia–Europe rerouting evidence](https://www.wto.org/english/res_e/booksp_e/stat_10oct24_e.pdf#page=14)
 
 Run `python -m silkroad_lens.optimization.corridor` from the root after installation to reproduce `reports/corridor_sensitivity.csv`. The snapshot uses the configured 99% safety-stock setting for all reported delays. The dashboard lets you vary that setting and download the selected comparison.
+
+## 12. Budget-constrained purchase plan
+
+The planner covers the supplier lead time plus one review week. It sums the weekly medians for expected demand, estimates weekly dispersion from the P10–P90 interval and combines the dispersions under an independence assumption. A normal-tail multiplier sets safety stock. The purchase target rounds the result up to whole units. This service setting is an input to the buffer and can differ from achieved fill.
+
+Inventory position equals on-hand units plus inbound units due by the new receipt minus backorders. The planner compares this position with median demand before the new receipt to estimate a timing gap. It uses aggregate inbound units and cannot distinguish their arrival sequence within that window.
+
+The integer program buys in packs, applies the supplier minimum for any ordered SKU and caps total spend at the cash budget in hundredths of a currency unit. It maximizes units of target gap covered, weighted by estimated margin per SKU. Extra units needed to satisfy a pack or minimum do not add objective value. A second solve minimizes spending while preserving the optimal coverage value. The UI shows remaining target gaps and excess units separately.
+
+The worked example assumes starting stock equal to 70% of median demand at the original lead time, no inbound or backorders, 12-unit packs and a 24-unit minimum. Example unit costs use the benchmark margin assumption. The solve excludes freight, tariffs, fixed order fees, warehouse capacity and order date calendars. Use the separate corridor replay to study historical fill and cost. The single-period purchase plan estimates target coverage for the supplied snapshot. [Worked output](../reports/purchase_plan_demo.csv)

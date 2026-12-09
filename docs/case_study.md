@@ -10,7 +10,7 @@ A seller must commit to inventory weeks before demand is known. The planner's re
 
 > *How much do I order now, how much cash does that tie up, and what service risk am I accepting?*
 
-SilkRoad Lens answers that question with three connected layers: a probabilistic SKU forecast, a lead-time newsvendor policy, and a simulation that reports fill rate, inventory, stockout, holding, ordering, and total relevant cost. The output is a recommended order target and a defensible tradeoff — not another accuracy score.
+SilkRoad Lens uses probabilistic SKU forecasts to estimate stock targets. The historical replay compares the fill and cash trade-offs of alternative stock policies. The purchase planner applies those forecasts to an inventory snapshot and recommends order quantities under a shared cash limit and supplier terms.
 
 I built the project end to end: problem framing, data cleaning, leakage-safe feature engineering, quantile modeling, rolling-origin evaluation, inventory simulation, the Streamlit cockpit, the executive PDF, and the test suite.
 
@@ -166,6 +166,10 @@ python -m silkroad_lens.reporting --config configs/base.yaml
 streamlit run src/silkroad_lens/app.py
 ```
 
+
+## What to buy with a fixed cash budget
+
+A planner can enter stock on hand, expected receipts, backorders and supplier terms, then solve for purchase quantities and review the remaining gaps. With the example inventory assumptions, the optimizer spends **9,999.72 CU** on **39 SKUs** under a **10,000 CU** cap. It leaves **29,892 units below target** and identifies **40 SKUs** with forecast gaps before a new purchase would arrive. A two-week delay raises the remaining target gap to **41,388 units** at the same cap. The decision owner can review expediting or stock transfers for near-term gaps and keep the purchase CSV as an audit record. [Worked plan](../reports/purchase_plan_demo.csv) · [Purchase methodology](evaluation_protocol.md#12-budget-constrained-purchase-plan)
 
 ## Planning for a China–Europe transit delay
 

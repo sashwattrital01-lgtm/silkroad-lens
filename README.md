@@ -2,12 +2,12 @@
 
 # SilkRoad Lens
 
-### Probabilistic demand forecasting → inventory decisions → cash impact
+### Probabilistic demand forecasting → purchase planning → cash impact
 
 **A reproducible decision system built on 1.07 million real retail transactions.**
 
 [![CI](https://img.shields.io/badge/CI-pytest%20%2B%20ruff-0F766E)](.github/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-0.3.0-0F766E.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.4.0-0F766E.svg)](CHANGELOG.md)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-0F766E.svg)](https://www.python.org/)
 [![scikit-learn](https://img.shields.io/badge/model-quantile%20GBM-0F766E.svg)](docs/model_card.md)
 [![Streamlit](https://img.shields.io/badge/app-Streamlit-0F766E.svg)](src/silkroad_lens/app.py)
@@ -17,11 +17,25 @@
 
 </div>
 
-> Most forecasting projects stop at accuracy. This one stops at a purchase order, a fill rate, and a working-capital number — then reports the result that argues against its own model.
+SilkRoad Lens helps a retail planner decide what to order under a shared purchasing budget. It uses SKU forecasts to set stock targets, allocates cash across SKUs under supplier constraints, and shows which gaps still need action.
 
-![SilkRoad Lens cockpit](docs/assets/dashboard.png)
+![SilkRoad Lens purchase planner](docs/assets/purchase-planner.png)
 
-*The Streamlit cockpit, rendered from the committed pipeline artifacts. Every number is reproducible.*
+## Budget-constrained purchase planner
+
+1. Set available cash, additional transit weeks and the safety-stock target.
+2. Review on-hand stock, inbound stock due by the planned receipt, backorders, pack sizes, minimum orders and unit costs by SKU.
+3. Run the plan, review projected shortages before new orders arrive, and export the SKU-level recommendations and inputs.
+
+The 40-SKU example allocates **9,999.72 CU** of a **10,000 CU** budget to **39 SKUs**, leaving **29,892 units below target**. With two more transit weeks and the same budget, the remaining gap rises to **41,388 units**. Demand comes from historical UK retail data. The opening inventory and supplier terms are example inputs. CU denotes benchmark currency units. [Download the worked example](reports/purchase_plan_demo.csv) · [Purchase methodology](docs/evaluation_protocol.md#12-budget-constrained-purchase-plan)
+
+Reproduce the default plan and the two-week comparison from the repository root:
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m silkroad_lens.optimization.purchase
+python -m silkroad_lens.optimization.purchase --extra-weeks 2 --output reports/purchase_delay_example.csv
+```
 
 ## China–Europe lead-time stress test
 
@@ -66,11 +80,12 @@ A cross-border seller commits inventory weeks before demand is known. Two errors
 
 Most small and mid-size sellers plan with a spreadsheet: last year's same week, a growth assumption, and a gut-feel buffer. That approach hides uncertainty, ignores lead time, and cannot answer the question finance actually asks: *what does this decision cost, and what does it release?*
 
-SilkRoad Lens closes that gap with three connected layers:
+SilkRoad Lens closes that gap with four connected layers:
 
 1. **A probabilistic forecast** at SKU × week level (P10 / P50 / P90).
 2. **A lead-time inventory policy** that turns the forecast into order targets and safety stock.
-3. **A cash-impact model** that reports fill, inventory, stockout, holding, and ordering cost under explicit assumptions.
+3. **A constrained purchase planner** that allocates cash in supplier pack sizes and surfaces unfilled gaps.
+4. **A cash-impact model** that reports fill, inventory, stockout, holding, and ordering cost under explicit assumptions.
 
 ![Out-of-sample forecast quality](reports/figures/forecast_quality.png)
 
@@ -145,30 +160,25 @@ The panel generates about **$3.11M of revenue over 106 weeks**, or roughly **$1.
 
 ## Architecture
 
-![Architecture](docs/assets/architecture.svg)
-
-```text
-UCI Online Retail II / synthetic generator
-        ↓
-clean + validate → weekly SKU panel (40 × 106)
-        ↓
-leakage-safe features (lags, rolling stats, calendar, price, SKU stats)
-        ↓
-global Quantile GBM (P10 / P50 / P90) + split-conformal calibration
-        ↓
-recursive 12-week forecast
-        ↓
-lead-time newsvendor simulation → fill / inventory / cost / cash
-        ↓
-Streamlit cockpit · executive PDF · deterministic weekly brief
+```mermaid
+flowchart LR
+    Source["UCI transactions or synthetic data"] --> Panel["Validated weekly SKU panel"]
+    Panel --> Model["Rolling-origin forecasts and calibration"]
+    Model --> Replay["Historical fill and cost replay"]
+    Model --> Plan["Budget-constrained purchase plan"]
+    Inputs["Stock position, supplier terms and cash"] --> Plan
+    Replay --> Evidence["Dashboard, PDF and weekly brief"]
+    Plan --> Review["Order review and CSV"]
 ```
+
+[Forecast pipeline diagram](docs/assets/architecture.svg)
 
 **Design choices**
 
 - **One global model** shares strength across SKUs and keeps the interface small enough to replace.
 - **Quantiles, not a point forecast**, because the inventory decision depends on the tail.
 - **A cost model, not just accuracy**, because a forecast win is not automatically a business win.
-- **A read-only cockpit** that consumes pipeline artifacts, so every number on screen is reproducible.
+- **A versioned forecast snapshot** that both the historical replay and purchase planner can reuse.
 - **Public data by default**, so a reviewer can rerun the entire analysis.
 
 | Module | Responsibility |
@@ -176,7 +186,7 @@ Streamlit cockpit · executive PDF · deterministic weekly brief
 | `data/` | UCI ingestion, cleaning, synthetic fallback, validation |
 | `features/` | lag/rolling features, calendar effects, leakage-safe SKU statistics |
 | `models/` | seasonal naive, moving average, drift, quantile GBM, conformal calibration |
-| `optimization/` | newsvendor simulation, aggregation, service-level sensitivity |
+| `optimization/` | newsvendor simulation, corridor sensitivity, purchase allocation |
 | `explain/` | deterministic, artifact-grounded weekly planner brief |
 | `app.py` | Streamlit cockpit for executives, planners, and model review |
 | `reporting.py` | static figures and a multi-page executive PDF |
@@ -201,6 +211,14 @@ On macOS/Linux:
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install -e ".[dev,report]"
+```
+
+### Try the saved benchmark
+
+Launch the app from the repository root after installation. The forecast, panel and worked purchase plan are committed for immediate review.
+
+```bash
+streamlit run src/silkroad_lens/app.py
 ```
 
 ### 2. Add the public data
@@ -369,7 +387,7 @@ The immediate next experiment is **tail calibration**: replace the normal approx
 |---|---|
 | **AI / machine learning** | Global quantile gradient boosting, conformal calibration, recursive forecasting, leakage controls |
 | **Data science** | Rolling-origin backtest, WAPE/MASE/pinball/coverage, sensitivity analysis, error interpretation |
-| **IT / engineering** | Typed Python package, 24 tests, CI, Docker, Streamlit, deterministic report generation |
+| **IT / engineering** | Typed Python package, 27 tests, CI, Docker, Streamlit, deterministic report generation |
 | **Economics** | Newsvendor critical ratio, opportunity cost of inventory, service–cost frontier, unit economics |
 | **Business / consulting** | Executive memo, pilot design, assumption register, explicit measured-vs-modeled boundary, decision-ready tradeoffs |
 
